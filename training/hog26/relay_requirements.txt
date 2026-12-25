@@ -1,0 +1,8 @@
+# Exact versions that made clone_1000 on the workstation (Python 3.12). Copied to bml_relay/requirements.txt.
+# torch is left out on purpose: Colab's preinstalled CUDA build is used.
+royalegym==0.1.31
+royalesim==0.1.55
+royalelearn==0.5.26
+royaleimitate==0.2.17
+royaleviser==0.1.2
+msgspec==0.22.0

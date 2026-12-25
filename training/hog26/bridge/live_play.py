@@ -22,6 +22,9 @@ Examples
   # 4. iPhone through macOS iPhone Mirroring (or any window): capture a screen region, click with the mouse
   python live_play.py screen:LEFT,TOP,WIDTH,HEIGHT ... --tap mouse      (experimental, needs mss + pyautogui)
 
+  # 5. Google Play Games on Windows (run setup_screen.py first; add --tap mouse to let it play)
+  python live_play.py "window:Clash Royale" --config my_screen.yaml ...
+
 --bot takes a trained bot folder (runs/clone_1000, runs/selfplay, a checkpoint folder) or a scripted bot
 name (first-affordable, defend, push, patient, random, noop) for testing.
 Start the script when the battle starts; stop it with Ctrl+C.
@@ -111,7 +114,7 @@ def mouse_controller(cfg, w, h, region, crop, full_w, full_h, dry_run):
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source", help="adb[:serial], screen:x,y,w,h, a video file or a folder of frames")
+    ap.add_argument("source", help="adb[:serial], window:TITLE, screen:x,y,w,h, a video file or a folder of frames")
     ap.add_argument("--bot", required=True, help="trained bot folder, or a scripted bot name")
     ap.add_argument("--greedy", action="store_true",
                     help="always play the single most likely move (a clone then mostly waits); default: sample")
@@ -129,6 +132,11 @@ def main(argv=None) -> None:
     ap.add_argument("--max-minutes", type=float, default=6.5)
     ap.add_argument("--log", default=None, help="write every decision to this .jsonl file")
     a = ap.parse_args(argv)
+    is_window = a.source.startswith("window:")
+    if is_window:
+        from window_tools import resolve
+        a.source = resolve(a.source)
+        print(f"reading {a.source} - do not move, cover or resize that window")
 
     import cv2
     from clashcv.capture import is_live, open_source
@@ -153,7 +161,8 @@ def main(argv=None) -> None:
         for frame in open_source(a.source):
             full_h, full_w = frame.shape[:2]
             if n == 0:
-                crop_box = tuple(map(int, a.crop.split(","))) if a.crop else _auto_crop(frame)
+                crop_box = tuple(map(int, a.crop.split(","))) if a.crop else \
+                    None if is_window else _auto_crop(frame)      # setup_screen.py used the whole window
             if crop_box:
                 x, y, w, h = crop_box
                 frame = frame[y:y + h, x:x + w]

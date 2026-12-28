@@ -197,6 +197,10 @@ class Bridge:
         self.engine = self.env.engine
         self.sub = self.engine.arena().subtile
         self.builder, self.parser = self.env.obs_builder, self.env.action_parser
+        # RoyaleGym counts the enemy's cycle only while it can check its count against their real hand and elixir.
+        # A screen shows neither, so count from the plays alone: the last four are the cards behind their hand.
+        memory = self.builder.memory[TEAM]
+        memory.enemy_queue = lambda: ([EMPTY_CARD] * 4 + memory.foe_recent)[-4:]
         t0 = self.env.battle_state                              # the enemy's hand is never seen: hide it from the start
         foe = msgspec.structs.replace(t0.players[1 - TEAM], hand=[EMPTY_CARD] * 4, next_card=EMPTY_CARD, hand_costs=[0] * 4)
         players = [t0.players[0], foe] if TEAM == 0 else [foe, t0.players[1]]

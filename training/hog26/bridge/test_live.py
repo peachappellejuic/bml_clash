@@ -18,16 +18,16 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_bridge as T  # noqa: E402
-from live_play import ROWS, Player, build_env, load_policy  # noqa: E402
+from live_play import ROWS, Player, build_env, load_policy, wants_count  # noqa: E402
 from royalegym import ladder  # noqa: E402
 
 
 def play(seed: int, bot: str, live: bool) -> tuple[list, tuple]:
-    env = build_env()
+    env = build_env(wants_count(bot))
     obs, _ = env.reset(seed=seed)
     T._SPELL_IDS.clear()
     policy = load_policy(bot, seed=seed)
-    player = Player(policy, cooldown=0) if live else None
+    player = Player(policy, cooldown=0, count=wants_count(bot)) if live else None
     red, rng = dict(ladder())["push"], np.random.default_rng(1000 + seed)
     moves = []
     while env.agents:

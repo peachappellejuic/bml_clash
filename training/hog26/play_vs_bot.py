@@ -14,12 +14,14 @@ move both land at the next step. Positions are drawn smoothly between steps.
 --speed below 1 slows the whole game down (0.7 is a good start).
 """
 import argparse
+import json
 import random
 import time
 from pathlib import Path
 
 import pygame
 from royalegym import make_env
+from royalegym.obs import SpatialObsBuilder
 from royalelearn import Learner
 
 from common import DECK
@@ -63,7 +65,10 @@ class Game:
         self.args = args
         self.bot = Learner.load_policy(args.bot, greedy=args.greedy)
         human = args.deck.split(",") if args.deck else list(DECK)
-        self.env = make_env(deck=(human, list(DECK)))          # (Blue's deck, Red's deck)
+        record = Path(args.bot) / "policy.json"                 # a bot trained with the card count takes more numbers
+        count = record.is_file() and json.loads(record.read_text())["env_spec"]["vector_size"] > 1783
+        self.env = make_env(deck=(human, list(DECK)),          # (Blue's deck, Red's deck)
+                            obs_builder=SpatialObsBuilder(enemy_card_cycle=count))
         self.cards = self.env.engine.cards()
         arena = self.env.engine.arena()
         self.water = arena.water_half_rows                      # half-rows, inclusive

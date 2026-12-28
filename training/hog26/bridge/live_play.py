@@ -50,9 +50,19 @@ COLS, ROWS = 18, 32
 SCRIPTED = ("noop", "random", "first-affordable", "defend", "push", "patient")
 
 
-def build_env():
+def build_env(count: bool = False):
+    """count: also give the bot the exact card count (how many plays until each enemy card is back)."""
     from royalegym import make_env
-    return make_env(deck=DECK)
+    if not count:
+        return make_env(deck=DECK)
+    from royalegym.obs import SpatialObsBuilder
+    return make_env(deck=DECK, obs_builder=SpatialObsBuilder(enemy_card_cycle=True))
+
+
+def wants_count(spec: str) -> bool:
+    """Was this bot trained with the card count? Its policy.json says how many numbers it takes (1783 without)."""
+    record = Path(spec) / "policy.json"
+    return record.is_file() and json.loads(record.read_text(encoding="utf-8"))["env_spec"]["vector_size"] > 1783
 
 
 def load_policy(spec: str, greedy: bool = False, seed: int = 0):
@@ -69,8 +79,8 @@ def load_policy(spec: str, greedy: bool = False, seed: int = 0):
 class Player:
     """One match: screen reading in, a tap out. Call ``decide`` every 0.5 s of game time."""
 
-    def __init__(self, policy, cooldown: int = 1):
-        self.bridge, self.policy, self.cooldown = Bridge(build_env), policy, cooldown
+    def __init__(self, policy, cooldown: int = 1, count: bool = False):
+        self.bridge, self.policy, self.cooldown = Bridge(lambda: build_env(count)), policy, cooldown
         self.reset()
 
     def reset(self) -> None:
@@ -148,7 +158,7 @@ def main(argv=None) -> None:
                                      imgsz=a.imgsz, device=a.device), cfg)
     if not a.weights or not a.cards:
         print("warning: without --weights and --cards the bot sees no units / no hand")
-    player = Player(load_policy(a.bot, a.greedy))
+    player = Player(load_policy(a.bot, a.greedy), count=wants_count(a.bot))
     live = is_live(a.source)
     frames_per_decision = 1
     if not live and Path(a.source).is_file():
